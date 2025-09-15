@@ -166,7 +166,11 @@ impl AssetReader for WebAssetReader {
 
     async fn read_meta<'a>(&'a self, path: &'a Path) -> Result<Box<dyn Reader>, AssetReaderError> {
         match self.make_meta_uri(path) {
-            Some(uri) => get(uri).await,
+            Some(uri) => match get(uri.clone()).await {
+                // Meta files are optional; if fetching fails for any reason, treat as not found.
+                Ok(reader) => Ok(reader),
+                Err(_) => Err(AssetReaderError::NotFound(uri)),
+            },
             None => Err(AssetReaderError::NotFound(
                 "source path has no extension".into(),
             )),
